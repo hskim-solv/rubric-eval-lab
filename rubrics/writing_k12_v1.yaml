@@ -1,0 +1,48 @@
+id: writing_k12_v1
+task_type: writing
+title: "K-12 English Writing — analytic rubric (synthetic draft v1)"
+version: 1
+min_score: 0
+max_score: 5
+pass_threshold: 3
+criteria:
+  - id: task_achievement
+    name: Task Achievement
+    weight: 0.30
+    description: "Does the response address every part of the prompt with enough detail?"
+    descriptors:
+      0: "No relevant content."
+      2: "Addresses the prompt only partly; details are thin or off-topic."
+      3: "Addresses most of the prompt with basic support."
+      4: "Addresses the prompt clearly with relevant details."
+      5: "Fully addresses the prompt with well-chosen, specific details."
+  - id: grammar
+    name: Grammar & Mechanics
+    weight: 0.30
+    description: "Accuracy and variety of sentence structure; spelling and punctuation."
+    descriptors:
+      0: "Errors make the text unintelligible."
+      2: "Frequent errors distract the reader."
+      3: "Some errors, meaning is clear."
+      4: "Occasional minor errors only."
+      5: "Accurate, varied sentences; almost no errors."
+  - id: coherence
+    name: Coherence & Cohesion
+    weight: 0.20
+    description: "Logical order of ideas and use of linking devices."
+    descriptors:
+      0: "No organisation is visible."
+      2: "Ideas jump; linking words are rare or wrong."
+      3: "Mostly ordered; some linking words used."
+      4: "Clear order and appropriate linking words."
+      5: "Ideas flow logically with varied, natural cohesion."
+  - id: vocabulary
+    name: Vocabulary & Expression
+    weight: 0.20
+    description: "Range and appropriacy of vocabulary for the task."
+    descriptors:
+      0: "No usable vocabulary."
+      2: "Limited range; repeated basic words."
+      3: "Adequate range for the task."
+      4: "Good range, mostly appropriate word choice."
+      5: "Wide, precise and natural vocabulary."

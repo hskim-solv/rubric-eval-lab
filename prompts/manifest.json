@@ -1,0 +1,21 @@
+{
+  "prompts": {
+    "rubric_judge": {
+      "description": "K-12 English writing rubric judge (JSON output contract judge_output_v1)",
+      "versions": {
+        "v1": {
+          "label": "prod",
+          "change_class": "initial",
+          "schema": "judge_output_v1",
+          "file": "rubric_judge/v1.md"
+        },
+        "v2": {
+          "label": "dev",
+          "change_class": "major",
+          "schema": "judge_output_v1",
+          "file": "rubric_judge/v2.md"
+        }
+      }
+    }
+  }
+}
