@@ -36,7 +36,7 @@ class EvaluationResponse(BaseModel):
     change_class: str
     model: str
     criteria: list[CriterionScore]
-    overall: float
+    overall: float | None = Field(description="Null for ungraded responses after repair")
     flags: list[str] = Field(default_factory=list)
     needs_human_review: bool = False
     trace_id: str | None = None

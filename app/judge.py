@@ -96,52 +96,61 @@ class StubJudge:
         return json.dumps(out, ensure_ascii=False)
 
 
-def parse_and_verify(raw: str, rubric: Rubric) -> tuple[JudgeOutput | None, list[str]]:
-    """Parse the judge's JSON and check it against the rubric contract.
+def _unique_fields(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("duplicate JSON field")
+        result[key] = value
+    return result
 
-    Returns (output, flags). ``output`` is None when the output cannot be used at all.
-    """
-    flags: list[str] = []
+
+def parse_and_verify(raw: str, rubric: Rubric, essay: str | None = None) -> tuple[JudgeOutput | None, list[str]]:
+    """Require one score per criterion and quoted evidence from the essay when available."""
+    if not isinstance(raw, str):
+        return None, ["json_parse_error"]
     text = raw.strip()
     if text.startswith("```"):
         text = re.sub(r"^```[a-zA-Z]*\n?|\n?```$", "", text).strip()
     try:
-        data = json.loads(text)
-    except Exception:
+        data = json.loads(text, object_pairs_hook=_unique_fields)
+    except (ValueError, RecursionError):
         return None, ["json_parse_error"]
     if not isinstance(data, dict) or not isinstance(data.get("criteria"), list):
         return None, ["schema_violation"]
-
-    expected = [c.id for c in rubric.criteria]
-    got = [c.get("criterion_id") for c in data["criteria"] if isinstance(c, dict)]
-    missing = [cid for cid in expected if cid not in got]
-    extra = [cid for cid in got if cid not in expected]
-    if missing:
-        flags.append("missing_criterion:" + ",".join(missing))
-    if extra:
-        flags.append("unknown_criterion:" + ",".join(extra))
-
+    expected = {c.id for c in rubric.criteria}
+    seen: set[str] = set()
+    flags: set[str] = set()
     clean: list[CriterionScore] = []
-    for c in data["criteria"]:
-        if not isinstance(c, dict):
-            flags.append("criterion_not_object")
+    for row in data["criteria"]:
+        if not isinstance(row, dict):
+            flags.add("criterion_not_object")
             continue
-        cid = c.get("criterion_id")
-        if cid not in expected:
+        cid = row.get("criterion_id")
+        if not isinstance(cid, str) or cid not in expected:
+            flags.add("unknown_criterion")
             continue
-        score = c.get("score")
-        if not isinstance(score, int) or isinstance(score, bool) or not (rubric.min_score <= score <= rubric.max_score):
-            flags.append(f"score_out_of_range:{cid}")
+        if cid in seen:
+            flags.add("duplicate_criterion")
             continue
-        clean.append(CriterionScore(
-            criterion_id=cid,
-            score=score,
-            rationale=str(c.get("rationale", ""))[:500],
-            evidence=[str(e)[:200] for e in (c.get("evidence") or [])][:5],
-        ))
-    if missing:
-        return None, flags
-    return JudgeOutput(criteria=clean), flags
+        seen.add(cid)
+        score = row.get("score")
+        if type(score) is not int or not rubric.min_score <= score <= rubric.max_score:
+            flags.add(f"score_out_of_range:{cid}")
+            continue
+        evidence = row.get("evidence")
+        if not (isinstance(evidence, list) and 1 <= len(evidence) <= 5
+                and all(isinstance(q, str) and q.strip() and len(q) <= 200
+                        and (essay is None or q in essay) for q in evidence)):
+            flags.add(f"invalid_evidence:{cid}")
+            continue
+        clean.append(CriterionScore(criterion_id=cid, score=score,
+                                    rationale=str(row.get("rationale", ""))[:500], evidence=evidence))
+    if expected - seen:
+        flags.add("missing_criterion:" + ",".join(sorted(expected - seen)))
+    if flags:
+        return None, sorted(flags)
+    return JudgeOutput(criteria=clean), []
 
 
 def default_judge() -> Judge:

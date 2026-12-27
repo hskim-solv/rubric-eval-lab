@@ -40,19 +40,19 @@ async def evaluate(
         with tracing.span("judge.generate", model=judge.name):
             raw = await judge.score(essay, rubric, prompt.text)
         with tracing.span("judge.verify"):
-            output, flags = parse_and_verify(raw, rubric)
+            output, flags = parse_and_verify(raw, rubric, essay)
         if output is None:
             # one repair attempt: ask again with an explicit reminder about the JSON contract
             with tracing.span("judge.repair"):
-                raw = await judge.score(essay, rubric, prompt.text + "\n\nReturn valid JSON only.")
-                output, flags = parse_and_verify(raw, rubric)
+                raw = await judge.score(essay, rubric, prompt.text + "\n\nReturn each criterion exactly once, with 1-5 verbatim essay excerpts (1-200 characters each). Return valid JSON only.")
+                output, flags = parse_and_verify(raw, rubric, essay)
 
     if output is None:
         result = EvaluationResponse(
             request_id=request_id, rubric_id=rubric_id, prompt_name=prompt.name,
             prompt_version=prompt.version, prompt_sha256=prompt.sha256, prompt_label=prompt.label,
             change_class=prompt.change_class, model=judge.name, criteria=[],
-            overall=0.0, flags=flags or ["judge_failed"], needs_human_review=True,
+            overall=None, flags=flags or ["judge_failed"], needs_human_review=True,
         )
     else:
         borderline = any(c.score == rubric.pass_threshold - 1 for c in output.criteria)

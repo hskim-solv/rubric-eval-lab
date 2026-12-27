@@ -28,7 +28,7 @@ class SequencedJudge:
 
 def _valid_json(scores=None):
     scores = scores or {"task_achievement": 4, "grammar": 3, "coherence": 4, "vocabulary": 3}
-    return json.dumps({"criteria": [{"criterion_id": cid, "score": v, "rationale": "r", "evidence": ["q"]}
+    return json.dumps({"criteria": [{"criterion_id": cid, "score": v, "rationale": "r", "evidence": ["student"]}
                                       for cid, v in scores.items()]})
 
 

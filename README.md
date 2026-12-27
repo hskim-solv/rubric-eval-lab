@@ -61,3 +61,16 @@ curl -N -X POST localhost:8000/v1/evaluate/stream \
 Langfuse로 트레이스를 보내려면 `pip install -e ".[langfuse]"` 후 `LANGFUSE_PUBLIC_KEY`·`LANGFUSE_SECRET_KEY`를 설정한다. 키가 없으면 같은 코드가 `LocalRecorder`로 기록한다.
 
 골든셋 지표는 오프라인 `StubJudge` 기준선이다(`baselines/stub_prod.json`). CI는 `pytest`와 이 기준선 대비 회귀 게이트를 실행한다.
+
+### 채점 실패와 실제 0점 구분
+
+`/v1/evaluate`와 스트림의 마지막 `done`에서 `overall`은 숫자 또는 null입니다.
+모델이 잘못된 점수, 중복 항목, 답안에 없는 인용을 두 번 내면 전체 점수를 보류하고
+`criteria=[]`, `needs_human_review=true`로 검수 큐에 남깁니다.
+기존 클라이언트는 평균을 낼 때 null을 분모에서 빼고 미채점 건수를 따로 세세요.
+실제 0점은 유효합니다. 인용은 항목별 1~5개, 각 1~200자, 원문 그대로여야 합니다.
+문구가 존재해도 판정과 관련 있는지는 사람이 확인해야 합니다.
+
+`python -m pytest -q tests`로 순서가 다른 중복, 재시도, API와 SSE의 결과를 비교하고
+`python scripts/run_eval.py --gate baselines/stub_prod.json`으로 합성 기준셋을 점검합니다.
+외부 모델 키가 없는 로컬 환경에서 실행하세요. 외부 서비스의 전송 장애는 별도 처리 대상입니다.

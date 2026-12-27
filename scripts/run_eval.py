@@ -38,7 +38,7 @@ async def run(label: str) -> tuple[dict, int]:
                 continue
             case = json.loads(line)
             raw = await judge.score(case["essay"], rubric, prompt.text)
-            out, flags = parse_and_verify(raw, rubric)
+            out, flags = parse_and_verify(raw, rubric, case["essay"])
             if out is None:
                 invalid += 1
                 continue
